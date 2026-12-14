@@ -29,10 +29,12 @@ jobs:
       - name: Testler
         working-directory: app
         continue-on-error: true
-        run: flutter test
+        run: flutter test 2>&1 | tee ../test.log
       - name: APK derle
         working-directory: app
-        run: flutter build apk --release
+        run: |
+          set -o pipefail
+          flutter build apk --release 2>&1 | tee ../build.log
       - uses: actions/upload-artifact@v4
         with:
           name: sinav-kocu-apk
@@ -43,3 +45,10 @@ jobs:
         run: |
           cp app/build/app/outputs/flutter-apk/app-release.apk sinav-kocu.apk
           gh release create "sinav-kocu-${{ github.run_number }}" sinav-kocu.apk --target "${{ github.sha }}" --title "Şınav Koçu ${{ github.run_number }}" --notes "Telefonda sinav-kocu.apk dosyasına dokunup indir ve kur."
+      - name: Hata kaydını kaydet
+        if: failure()
+        run: |
+          git config user.name ci; git config user.email ci@example.com
+          git checkout --orphan sinav-kocu-log
+          git rm -rq --cached . ; mkdir -p logs; cp build.log test.log logs/ 2>/dev/null || true
+          git add -f logs; git commit -qm log; git push -f origin sinav-kocu-log
