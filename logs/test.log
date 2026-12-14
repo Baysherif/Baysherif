@@ -1,0 +1,10 @@
+
+::group::✅ Passing tests
+✅ düz kol açısı ~180
+✅ kalça sapma işareti
+✅ doğru tekrar sayılır
+✅ bel çökmesi hatalı sayılır
+✅ yarım tekrar hatalı sayılır
+::endgroup::
+
+🎉 5 tests passed.
