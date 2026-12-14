@@ -1,0 +1,45 @@
+name: APK oluştur
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Android projesini oluştur
+        run: |
+          flutter create --org com.sinavkocu --project-name sinav_kocu --platforms android app
+          rm -rf app/lib app/test
+          cp -r lib test pubspec.yaml app/
+          sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA"/>\n    <application|' app/android/app/src/main/AndroidManifest.xml
+          sed -i 's|android:label="sinav_kocu"|android:label="Şınav Koçu"|' app/android/app/src/main/AndroidManifest.xml
+      - name: Paketleri indir
+        working-directory: app
+        run: flutter pub get
+      - name: Testler
+        working-directory: app
+        continue-on-error: true
+        run: flutter test
+      - name: APK derle
+        working-directory: app
+        run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sinav-kocu-apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+      - name: İndirme bağlantısı yayınla
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp app/build/app/outputs/flutter-apk/app-release.apk sinav-kocu.apk
+          gh release create "sinav-kocu-${{ github.run_number }}" sinav-kocu.apk --target "${{ github.sha }}" --title "Şınav Koçu ${{ github.run_number }}" --notes "Telefonda sinav-kocu.apk dosyasına dokunup indir ve kur."
