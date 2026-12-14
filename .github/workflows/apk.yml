@@ -41,6 +41,28 @@ jobs:
         with:
           name: sinav-kocu-apk
           path: app/build/app/outputs/flutter-apk/app-release.apk
+      - name: KVM aç
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emülatörde dene
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install -r app/build/app/outputs/flutter-apk/app-release.apk
+            adb logcat -c
+            adb shell pm grant com.sinavkocu.sinav_kocu android.permission.CAMERA || true
+            adb shell monkey -p com.sinavkocu.sinav_kocu -c android.intent.category.LAUNCHER 1
+            sleep 30
+            adb logcat -d > logcat.txt || true
+            (adb shell pidof com.sinavkocu.sinav_kocu && echo ALIVE || echo DEAD) > alive.txt
+            adb exec-out screencap -p > screen.png || true
       - name: İndirme bağlantısı yayınla
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -48,9 +70,9 @@ jobs:
           cp app/build/app/outputs/flutter-apk/app-release.apk sinav-kocu.apk
           gh release create "sinav-kocu-${{ github.run_number }}" sinav-kocu.apk --target "${{ github.sha }}" --title "Şınav Koçu ${{ github.run_number }}" --notes "Telefonda sinav-kocu.apk dosyasına dokunup indir ve kur."
       - name: Hata kaydını kaydet
-        if: failure()
+        if: always()
         run: |
           git config user.name ci; git config user.email ci@example.com
           git checkout --orphan sinav-kocu-log
-          git rm -rq --cached . ; mkdir -p logs; cp build.log test.log logs/ 2>/dev/null || true
+          git rm -rq --cached . ; mkdir -p logs; cp build.log test.log logcat.txt alive.txt screen.png logs/ 2>/dev/null || true
           git add -f logs; git commit -qm log; git push -f origin sinav-kocu-log
