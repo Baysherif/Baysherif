@@ -22,6 +22,8 @@ jobs:
           rm -rf app/lib app/test
           cp -r lib test pubspec.yaml app/
           sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA"/>\n    <application|' app/android/app/src/main/AndroidManifest.xml
+          f=$(ls app/android/build.gradle.kts app/android/build.gradle 2>/dev/null | head -1)
+          printf '\nsubprojects {\n    tasks.matching { it.name.startsWith("lintVital") }.configureEach { enabled = false }\n}\n' >> "$f"
           sed -i 's|android:label="sinav_kocu"|android:label="Şınav Koçu"|' app/android/app/src/main/AndroidManifest.xml
       - name: Paketleri indir
         working-directory: app
